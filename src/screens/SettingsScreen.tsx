@@ -22,6 +22,7 @@ import {
   setApiBaseUrl,
   setRecordingStorageConfig,
 } from '../services/api';
+import { BRAND, RADIUS } from '../theme/colors';
 
 const PRESET_FOLDERS = [
   {
@@ -135,6 +136,7 @@ export function SettingsScreen() {
       contentContainerStyle={{ paddingBottom: 28 }}
     >
       <View style={styles.card}>
+        <Text style={styles.sectionEyebrow}>AUDIO SYNC DIRECTORY</Text>
         <Text style={styles.sectionTitle}>Call Recording Storage Location</Text>
         <Text style={styles.sectionSub}>
           Configure where your phone saves call recordings so LMR Call Tracker
@@ -164,7 +166,7 @@ export function SettingsScreen() {
             setLabel(txt);
           }}
           placeholder="Recordings/Record/Call"
-          placeholderTextColor="#94a3b8"
+          placeholderTextColor={BRAND.inkPlaceholder}
         />
 
         <Text style={styles.fieldLabel}>Common Phone Recording Presets</Text>
@@ -202,7 +204,12 @@ export function SettingsScreen() {
               Automatically find matching .m4a/.mp3 audio and upload to CRM
             </Text>
           </View>
-          <Switch value={autoUpload} onValueChange={setAutoUpload} />
+          <Switch
+            value={autoUpload}
+            onValueChange={setAutoUpload}
+            trackColor={{ false: BRAND.borderStrong, true: BRAND.secondary }}
+            thumbColor="#ffffff"
+          />
         </View>
 
         <TouchableOpacity
@@ -211,7 +218,7 @@ export function SettingsScreen() {
           disabled={testing}
         >
           {testing ? (
-            <ActivityIndicator size="small" color="#4f46e5" />
+            <ActivityIndicator size="small" color={BRAND.primary} />
           ) : (
             <Text style={styles.testBtnText}>
               Test Scan Configured Folder
@@ -226,7 +233,7 @@ export function SettingsScreen() {
             </Text>
             {previewFiles.map((f, idx) => (
               <Text key={`${f.name}-${idx}`} style={styles.previewItem}>
-                • {f.name} ({Math.max(1, Math.round(f.size / 1024))} KB)
+                · {f.name} ({Math.max(1, Math.round(f.size / 1024))} KB)
               </Text>
             ))}
           </View>
@@ -234,6 +241,7 @@ export function SettingsScreen() {
       </View>
 
       <View style={styles.card}>
+        <Text style={styles.sectionEyebrow}>API CONNECTION</Text>
         <Text style={styles.sectionTitle}>Backend Server URL</Text>
         <Text style={styles.fieldLabel}>API Base URL</Text>
         <TextInput
@@ -242,8 +250,8 @@ export function SettingsScreen() {
           autoCorrect={false}
           value={apiUrl}
           onChangeText={setApiUrl}
-          placeholder="http://10.148.157.74:5000/api"
-          placeholderTextColor="#94a3b8"
+          placeholder="https://your-domain/api"
+          placeholderTextColor={BRAND.inkPlaceholder}
         />
 
         <TouchableOpacity
@@ -267,102 +275,112 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
+    backgroundColor: BRAND.card,
+    borderRadius: RADIUS.card,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    padding: 16,
-    marginBottom: 14,
+    borderColor: BRAND.border,
+    borderTopWidth: 3,
+    borderTopColor: BRAND.primary,
+    padding: 15,
+    marginBottom: 12,
+  },
+  sectionEyebrow: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: BRAND.secondary,
+    letterSpacing: 0.6,
+    marginBottom: 2,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
-    color: '#0f172a',
+    color: BRAND.inkPrimary,
   },
   sectionSub: {
     fontSize: 12,
-    color: '#64748b',
+    color: BRAND.inkMuted,
     marginTop: 4,
     lineHeight: 17,
   },
   activeBox: {
     marginTop: 12,
-    backgroundColor: '#eef2ff',
-    borderRadius: 12,
-    padding: 12,
+    backgroundColor: BRAND.surfaceSubtle,
+    borderRadius: RADIUS.control,
+    padding: 11,
     borderWidth: 1,
-    borderColor: '#c7d2fe',
+    borderColor: BRAND.border,
   },
   activeLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#4338ca',
+    color: BRAND.primary,
     textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   activeValue: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#1e1b4b',
+    fontWeight: '600',
+    color: BRAND.inkPrimary,
     marginTop: 2,
   },
   activePath: {
     fontSize: 11,
-    color: '#475569',
+    color: BRAND.inkSubtle,
     marginTop: 2,
   },
   browseBtn: {
     marginTop: 12,
-    backgroundColor: '#4f46e5',
-    borderRadius: 12,
-    paddingVertical: 12,
+    backgroundColor: BRAND.primary,
+    borderRadius: RADIUS.control,
+    paddingVertical: 11,
     alignItems: 'center',
   },
   browseBtnText: {
     color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
   },
   fieldLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#334155',
+    color: BRAND.inkSecondary,
     marginTop: 14,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: BRAND.card,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderColor: BRAND.borderStrong,
+    borderRadius: RADIUS.control,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
     fontSize: 13,
-    color: '#0f172a',
+    color: BRAND.inkPrimary,
   },
   presetWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 7,
   },
   presetChip: {
     paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
-    backgroundColor: '#f1f5f9',
+    paddingVertical: 6,
+    borderRadius: RADIUS.control,
+    backgroundColor: BRAND.canvas,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: BRAND.border,
   },
   presetChipActive: {
-    backgroundColor: '#e0e7ff',
-    borderColor: '#6366f1',
+    backgroundColor: BRAND.primary,
+    borderColor: BRAND.primary,
   },
   presetText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#475569',
+    color: BRAND.inkSecondary,
   },
   presetTextActive: {
-    color: '#3730a3',
+    color: '#ffffff',
   },
   switchRow: {
     flexDirection: 'row',
@@ -371,61 +389,61 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
+    borderTopColor: BRAND.divider,
   },
   switchTitle: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#0f172a',
+    fontWeight: '600',
+    color: BRAND.inkPrimary,
   },
   switchSub: {
     fontSize: 11,
-    color: '#64748b',
+    color: BRAND.inkMuted,
     marginTop: 2,
   },
   testBtn: {
     marginTop: 14,
     borderWidth: 1,
-    borderColor: '#c7d2fe',
-    backgroundColor: '#eef2ff',
-    borderRadius: 10,
+    borderColor: BRAND.borderStrong,
+    backgroundColor: BRAND.surfaceSubtle,
+    borderRadius: RADIUS.control,
     paddingVertical: 10,
     alignItems: 'center',
   },
   testBtnText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#4338ca',
+    fontWeight: '600',
+    color: BRAND.primary,
   },
   previewBox: {
     marginTop: 10,
-    backgroundColor: '#ecfdf5',
-    borderRadius: 10,
+    backgroundColor: BRAND.secondaryBg,
+    borderRadius: RADIUS.control,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#a7f3d0',
+    borderColor: BRAND.secondaryBorder,
   },
   previewTitle: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#065f46',
+    color: BRAND.secondary,
     marginBottom: 4,
   },
   previewItem: {
     fontSize: 11,
-    color: '#047857',
+    color: BRAND.inkSecondary,
     marginTop: 2,
   },
   saveBtn: {
     marginTop: 14,
-    backgroundColor: '#059669',
-    borderRadius: 12,
-    paddingVertical: 12,
+    backgroundColor: BRAND.secondary,
+    borderRadius: RADIUS.control,
+    paddingVertical: 11,
     alignItems: 'center',
   },
   saveBtnText: {
     color: '#ffffff',
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });

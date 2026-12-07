@@ -17,6 +17,7 @@ import {
 } from '../../modules/lmr-call-log';
 import { logLeadCall, uploadCallRecording } from '../services/api';
 import type { Lead, LeadStatus } from '../types/crm';
+import { BRAND, RADIUS } from '../theme/colors';
 
 interface DispositionModalProps {
   visible: boolean;
@@ -43,7 +44,9 @@ const QUICK_NOTES = [
   'Discussed plot size and payment plan.',
 ];
 
-function buildFollowUpIso(preset: 'TODAY_5PM' | 'TOMORROW_11AM' | 'IN_3_DAYS' | 'NONE'): string | null {
+function buildFollowUpIso(
+  preset: 'TODAY_5PM' | 'TOMORROW_11AM' | 'IN_3_DAYS' | 'NONE'
+): string | null {
   if (preset === 'NONE') return null;
   const d = new Date();
   if (preset === 'TODAY_5PM') {
@@ -170,10 +173,10 @@ export function DispositionModal({
             {detectedCall && (
               <View style={styles.detectedBanner}>
                 <Text style={styles.detectedTitle}>
-                  Captured & Synced from Android Call Log
+                  Captured &amp; Synced from Android Call Log
                 </Text>
                 <Text style={styles.detectedSub}>
-                  Type: {detectedCall.callType} • Duration:{' '}
+                  Type: {detectedCall.callType} · Duration:{' '}
                   {detectedCall.durationFormatted} ({detectedCall.durationSeconds}s)
                 </Text>
               </View>
@@ -241,7 +244,7 @@ export function DispositionModal({
               value={duration}
               onChangeText={setDuration}
               placeholder="01:30"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={BRAND.inkPlaceholder}
             />
 
             <Text style={styles.label}>Call Recording Audio</Text>
@@ -309,7 +312,7 @@ export function DispositionModal({
               value={note}
               onChangeText={setNote}
               placeholder="Summarize client requirements, budget & site visit feedback..."
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={BRAND.inkPlaceholder}
             />
           </ScrollView>
 
@@ -338,113 +341,121 @@ export function DispositionModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#ffffff',
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    backgroundColor: BRAND.card,
+    borderTopLeftRadius: RADIUS.card,
+    borderTopRightRadius: RADIUS.card,
+    borderTopWidth: 3,
+    borderTopColor: BRAND.primary,
     maxHeight: '90%',
   },
   header: {
-    backgroundColor: '#0f172a',
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    padding: 18,
+    backgroundColor: BRAND.surfaceSubtle,
+    borderBottomWidth: 1,
+    borderBottomColor: BRAND.border,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
   },
   eyebrow: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
-    color: '#a5b4fc',
+    color: BRAND.primary,
     textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   title: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
-    color: '#ffffff',
+    color: BRAND.inkPrimary,
     marginTop: 2,
   },
   sub: {
     fontSize: 12,
-    color: '#cbd5e1',
+    color: BRAND.inkMuted,
+    fontVariant: ['tabular-nums'],
+    marginTop: 1,
   },
   closeBtn: {
-    padding: 8,
+    padding: 6,
+    borderRadius: RADIUS.control,
   },
   closeText: {
-    color: '#cbd5e1',
-    fontSize: 18,
+    color: BRAND.inkMuted,
+    fontSize: 16,
   },
   body: {
-    padding: 18,
+    padding: 16,
   },
   detectedBanner: {
-    backgroundColor: '#ecfdf5',
+    backgroundColor: BRAND.secondaryBg,
     borderWidth: 1,
-    borderColor: '#a7f3d0',
-    borderRadius: 12,
-    padding: 12,
+    borderColor: BRAND.secondaryBorder,
+    borderRadius: RADIUS.control,
+    padding: 11,
     marginBottom: 14,
   },
   detectedTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#065f46',
+    color: BRAND.secondary,
   },
   detectedSub: {
     fontSize: 12,
-    color: '#047857',
+    color: BRAND.inkSecondary,
+    fontVariant: ['tabular-nums'],
     marginTop: 2,
   },
   label: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#334155',
-    marginBottom: 8,
-    marginTop: 6,
+    fontWeight: '600',
+    color: BRAND.inkSecondary,
+    marginBottom: 7,
+    marginTop: 4,
   },
   chipGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 7,
     marginBottom: 12,
   },
   choiceChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: RADIUS.control,
+    backgroundColor: BRAND.canvas,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: BRAND.border,
   },
   choiceChipActive: {
-    backgroundColor: '#4f46e5',
-    borderColor: '#4f46e5',
+    backgroundColor: BRAND.primary,
+    borderColor: BRAND.primary,
   },
   choiceChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#334155',
+    color: BRAND.inkSecondary,
   },
   choiceChipTextActive: {
     color: '#ffffff',
   },
   input: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: BRAND.card,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: '#0f172a',
+    borderColor: BRAND.borderStrong,
+    borderRadius: RADIUS.control,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    fontSize: 13,
+    color: BRAND.inkPrimary,
     marginBottom: 12,
   },
   textArea: {
-    minHeight: 86,
+    minHeight: 82,
     textAlignVertical: 'top',
   },
   quickNotesWrap: {
@@ -452,36 +463,36 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   quickNoteChip: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: BRAND.surfaceSubtle,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 8,
+    borderColor: BRAND.border,
+    borderRadius: RADIUS.control,
     paddingHorizontal: 10,
     paddingVertical: 7,
   },
   quickNoteText: {
     fontSize: 11,
-    color: '#475569',
+    color: BRAND.inkSubtle,
   },
   attachAudioBtn: {
-    backgroundColor: '#eef2ff',
+    backgroundColor: BRAND.surfaceSubtle,
     borderWidth: 1,
-    borderColor: '#c7d2fe',
-    borderRadius: 10,
+    borderColor: BRAND.borderStrong,
+    borderRadius: RADIUS.control,
     paddingVertical: 10,
     alignItems: 'center',
     marginBottom: 12,
   },
   attachAudioText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#4338ca',
+    fontWeight: '600',
+    color: BRAND.primary,
   },
   recordingAttachedBox: {
-    backgroundColor: '#ecfdf5',
+    backgroundColor: BRAND.secondaryBg,
     borderWidth: 1,
-    borderColor: '#a7f3d0',
-    borderRadius: 10,
+    borderColor: BRAND.secondaryBorder,
+    borderRadius: RADIUS.control,
     padding: 10,
     marginBottom: 12,
     flexDirection: 'row',
@@ -492,43 +503,45 @@ const styles = StyleSheet.create({
   recordingAttachedTitle: {
     flex: 1,
     fontSize: 11,
-    fontWeight: '700',
-    color: '#065f46',
+    fontWeight: '600',
+    color: BRAND.secondary,
   },
   removeAudioText: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#dc2626',
+    fontWeight: '600',
+    color: BRAND.dangerText,
   },
   footer: {
     flexDirection: 'row',
-    gap: 10,
-    padding: 16,
+    gap: 8,
+    padding: 14,
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
-    backgroundColor: '#f8fafc',
+    borderTopColor: BRAND.border,
+    backgroundColor: BRAND.surfaceSubtle,
   },
   cancelBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: '#e2e8f0',
+    paddingHorizontal: 15,
+    paddingVertical: 11,
+    borderRadius: RADIUS.control,
+    backgroundColor: BRAND.card,
+    borderWidth: 1,
+    borderColor: BRAND.borderStrong,
   },
   cancelText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
-    color: '#334155',
+    color: BRAND.inkSecondary,
   },
   saveBtn: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: '#4f46e5',
+    paddingVertical: 11,
+    borderRadius: RADIUS.control,
+    backgroundColor: BRAND.primary,
     alignItems: 'center',
   },
   saveText: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: '#ffffff',
   },
 });

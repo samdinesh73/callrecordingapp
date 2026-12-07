@@ -26,6 +26,7 @@ import {
   uploadCallRecording,
 } from '../services/api';
 import type { Lead } from '../types/crm';
+import { BRAND, RADIUS } from '../theme/colors';
 import { formatShortDateTime, normalizePhoneTail } from '../utils/phone';
 import { DispositionModal } from '../components/DispositionModal';
 
@@ -195,18 +196,18 @@ export function CallSyncScreen({ leads, onRefreshLeads }: CallSyncScreenProps) {
   return (
     <View style={styles.container}>
       <View style={styles.banner}>
+        <Text style={styles.bannerEyebrow}>DEVICE CALL MONITOR</Text>
         <Text style={styles.bannerTitle}>Android Call Log Auto-Sync</Text>
         <Text style={styles.bannerSub}>
           Automatically matches calls on your phone against assigned LMR leads
-          and syncs exact duration & timestamps to Admin.
+          and syncs exact duration, timestamps, and recordings to Admin.
         </Text>
 
         {!nativeAvailable && (
           <View style={styles.warnBox}>
             <Text style={styles.warnText}>
               Native Android Call Log module requires an Android APK / Dev Build
-              (not Expo Go). Run `eas build -p android --profile preview` or
-              `npx expo run:android`.
+              (not Expo Go).
             </Text>
           </View>
         )}
@@ -281,7 +282,7 @@ export function CallSyncScreen({ leads, onRefreshLeads }: CallSyncScreenProps) {
                       : call.cachedName || 'Unmatched Phone Number'}
                   </Text>
                   <Text style={styles.phoneText}>
-                    {call.phoneNumber || 'Unknown'} •{' '}
+                    {call.phoneNumber || 'Unknown'} ·{' '}
                     {formatShortDateTime(call.calledAtIso)}
                   </Text>
                 </View>
@@ -295,7 +296,16 @@ export function CallSyncScreen({ leads, onRefreshLeads }: CallSyncScreenProps) {
                       : styles.badgeUnmatched,
                   ]}
                 >
-                  <Text style={styles.badgeText}>
+                  <Text
+                    style={[
+                      styles.badgeText,
+                      synced
+                        ? { color: BRAND.secondary }
+                        : lead
+                        ? { color: BRAND.primary }
+                        : { color: BRAND.inkMuted },
+                    ]}
+                  >
                     {synced
                       ? 'Synced'
                       : lead
@@ -321,7 +331,7 @@ export function CallSyncScreen({ leads, onRefreshLeads }: CallSyncScreenProps) {
                   }}
                 >
                   <Text style={styles.logOneText}>
-                    Add Status & Note → Sync to CRM
+                    Add Status &amp; Note → Sync to CRM
                   </Text>
                 </TouchableOpacity>
               )}
@@ -419,33 +429,44 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   banner: {
-    backgroundColor: '#0f172a',
-    borderRadius: 16,
-    padding: 16,
+    backgroundColor: BRAND.card,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    borderTopWidth: 3,
+    borderTopColor: BRAND.primary,
+    padding: 15,
     marginBottom: 12,
+  },
+  bannerEyebrow: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: BRAND.secondary,
+    letterSpacing: 0.6,
+    marginBottom: 3,
   },
   bannerTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#ffffff',
+    color: BRAND.inkPrimary,
   },
   bannerSub: {
     fontSize: 12,
-    color: '#cbd5e1',
+    color: BRAND.inkMuted,
     marginTop: 4,
     lineHeight: 17,
   },
   warnBox: {
     marginTop: 10,
-    backgroundColor: 'rgba(245, 158, 11, 0.16)',
-    borderColor: 'rgba(245, 158, 11, 0.5)',
+    backgroundColor: BRAND.warningBg,
+    borderColor: BRAND.warningBorder,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: RADIUS.control,
     padding: 10,
   },
   warnText: {
     fontSize: 11,
-    color: '#fde68a',
+    color: BRAND.warningText,
     lineHeight: 16,
   },
   bannerActions: {
@@ -455,48 +476,49 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   permBtn: {
-    backgroundColor: '#d97706',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
+    backgroundColor: BRAND.primary,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: RADIUS.control,
   },
   permBtnText: {
     color: '#ffffff',
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 12,
   },
   scanBtn: {
-    backgroundColor: '#4f46e5',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
+    backgroundColor: BRAND.primary,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: RADIUS.control,
   },
   scanBtnText: {
     color: '#ffffff',
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 12,
   },
   syncAllBtn: {
-    backgroundColor: '#059669',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
+    backgroundColor: BRAND.secondary,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: RADIUS.control,
   },
   syncAllText: {
     color: '#ffffff',
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 12,
   },
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 14,
+    backgroundColor: BRAND.card,
+    borderRadius: RADIUS.card,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    padding: 14,
+    borderColor: BRAND.border,
+    padding: 13,
     marginBottom: 10,
   },
   cardMatchedPending: {
-    borderColor: '#a5b4fc',
+    borderLeftWidth: 3,
+    borderLeftColor: BRAND.primary,
   },
   cardTop: {
     flexDirection: 'row',
@@ -505,92 +527,103 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   leadName: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0f172a',
+    fontSize: 14,
+    fontWeight: '600',
+    color: BRAND.inkPrimary,
   },
   phoneText: {
     fontSize: 12,
-    color: '#64748b',
+    color: BRAND.inkSubtle,
+    fontVariant: ['tabular-nums'],
     marginTop: 2,
   },
   typeBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+    borderRadius: RADIUS.control,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
   },
   badgeSynced: {
-    backgroundColor: '#ecfdf5',
+    backgroundColor: BRAND.secondaryBg,
+    borderColor: BRAND.secondaryBorder,
   },
   badgePending: {
-    backgroundColor: '#eef2ff',
+    backgroundColor: BRAND.primaryTint,
+    borderColor: BRAND.borderStrong,
   },
   badgeUnmatched: {
-    backgroundColor: '#f1f5f9',
+    backgroundColor: BRAND.surfaceSubtle,
+    borderColor: BRAND.border,
   },
   badgeText: {
     fontSize: 10,
-    fontWeight: '700',
-    color: '#334155',
+    fontWeight: '600',
   },
   metaRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
     marginTop: 8,
   },
   metaChip: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#475569',
-    backgroundColor: '#f8fafc',
+    color: BRAND.inkSecondary,
+    backgroundColor: BRAND.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: BRAND.divider,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: RADIUS.control,
+    fontVariant: ['tabular-nums'],
   },
   logOneBtn: {
     marginTop: 10,
-    backgroundColor: '#4f46e5',
-    borderRadius: 10,
+    backgroundColor: BRAND.primary,
+    borderRadius: RADIUS.control,
     paddingVertical: 9,
     alignItems: 'center',
   },
   logOneText: {
     color: '#ffffff',
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   uploadRecBtn: {
     marginTop: 10,
-    backgroundColor: '#eef2ff',
+    backgroundColor: BRAND.surfaceSubtle,
     borderWidth: 1,
-    borderColor: '#c7d2fe',
-    borderRadius: 10,
+    borderColor: BRAND.borderStrong,
+    borderRadius: RADIUS.control,
     paddingVertical: 9,
     alignItems: 'center',
   },
   uploadRecText: {
-    color: '#4338ca',
+    color: BRAND.primary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   recDoneText: {
     marginTop: 8,
     fontSize: 11,
-    fontWeight: '700',
-    color: '#059669',
+    fontWeight: '600',
+    color: BRAND.secondary,
   },
   emptyBox: {
-    padding: 36,
+    backgroundColor: BRAND.card,
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    borderRadius: RADIUS.card,
+    padding: 32,
     alignItems: 'center',
   },
   emptyTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#334155',
+    fontSize: 14,
+    fontWeight: '600',
+    color: BRAND.inkPrimary,
   },
   emptySub: {
     fontSize: 12,
-    color: '#64748b',
+    color: BRAND.inkMuted,
     textAlign: 'center',
     marginTop: 4,
   },

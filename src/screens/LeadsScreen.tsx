@@ -22,6 +22,7 @@ import {
   uploadCallRecording,
 } from '../services/api';
 import type { Lead, LeadsKpis } from '../types/crm';
+import { BRAND, RADIUS } from '../theme/colors';
 import {
   formatShortDateTime,
   isTodayIso,
@@ -162,27 +163,29 @@ export function LeadsScreen({
 
   return (
     <View style={styles.container}>
-      {/* Stats Bar */}
-      <View style={styles.statsRow}>
-        <View style={styles.statCard}>
-          <Text style={styles.statVal}>{kpis.dueToday ?? 0}</Text>
-          <Text style={styles.statLabel}>Due Today</Text>
+      {/* Unified Divided KPI Strip */}
+      <View style={styles.statsBar}>
+        <View style={[styles.statCell, styles.statCellBorder]}>
+          <Text style={[styles.statVal, { color: BRAND.warningText }]}>
+            {kpis.dueToday ?? 0}
+          </Text>
+          <Text style={styles.statLabel}>DUE TODAY</Text>
         </View>
-        <View style={styles.statCard}>
-          <Text style={[styles.statVal, { color: '#4f46e5' }]}>
+        <View style={[styles.statCell, styles.statCellBorder]}>
+          <Text style={[styles.statVal, { color: BRAND.primary }]}>
             {kpis.newLeads ?? leads.filter((l) => l.status === 'NEW').length}
           </Text>
-          <Text style={styles.statLabel}>Fresh</Text>
+          <Text style={styles.statLabel}>FRESH</Text>
         </View>
-        <View style={styles.statCard}>
-          <Text style={[styles.statVal, { color: '#059669' }]}>
+        <View style={styles.statCell}>
+          <Text style={[styles.statVal, { color: BRAND.secondary }]}>
             {kpis.callsToday ?? 0}
           </Text>
-          <Text style={styles.statLabel}>Calls Today</Text>
+          <Text style={styles.statLabel}>CALLS TODAY</Text>
         </View>
       </View>
 
-      {/* Filter Tabs */}
+      {/* Underlined Filter Tabs */}
       <View style={styles.tabsRow}>
         {(
           [
@@ -194,7 +197,7 @@ export function LeadsScreen({
         ).map((t) => (
           <TouchableOpacity
             key={t.key}
-            style={[styles.tabPill, tab === t.key && styles.tabPillActive]}
+            style={[styles.tabItem, tab === t.key && styles.tabItemActive]}
             onPress={() => setTab(t.key)}
           >
             <Text
@@ -214,14 +217,18 @@ export function LeadsScreen({
         value={search}
         onChangeText={setSearch}
         placeholder="Search name, phone, location..."
-        placeholderTextColor="#94a3b8"
+        placeholderTextColor={BRAND.inkPlaceholder}
       />
 
       <FlatList
         data={filteredLeads}
         keyExtractor={(item) => String(item.id)}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[BRAND.primary]}
+          />
         }
         contentContainerStyle={{ paddingBottom: 24 }}
         ListEmptyComponent={
@@ -235,17 +242,19 @@ export function LeadsScreen({
         renderItem={({ item }) => {
           const meta = STATUS_META[item.status] || STATUS_META.NEW;
           const latest = item.callLogs?.[0];
+          const dueToday = isTodayIso(item.nextFollowUp);
+
           return (
             <TouchableOpacity
               activeOpacity={0.85}
-              style={styles.card}
+              style={[styles.card, dueToday && styles.cardDueToday]}
               onPress={() => setDetailLead(item)}
             >
               <View style={styles.cardTop}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardName}>{item.name}</Text>
                   <Text style={styles.cardPhone}>
-                    {item.phone} • {item.source}
+                    {item.phone} · {item.source}
                   </Text>
                 </View>
                 <View
@@ -257,6 +266,9 @@ export function LeadsScreen({
                     },
                   ]}
                 >
+                  <View
+                    style={[styles.statusDot, { backgroundColor: meta.dot }]}
+                  />
                   <Text style={[styles.statusText, { color: meta.text }]}>
                     {meta.label}
                   </Text>
@@ -264,17 +276,30 @@ export function LeadsScreen({
               </View>
 
               <Text style={styles.cardMeta}>
-                {item.propertyInterest} •{' '}
-                <Text style={{ color: '#047857', fontWeight: '700' }}>
+                {item.propertyInterest} ·{' '}
+                <Text style={{ color: BRAND.secondary, fontWeight: '700' }}>
                   {item.budget}
                 </Text>{' '}
-                • {item.location}
+                · {item.location}
               </Text>
 
               {item.nextFollowUp ? (
-                <Text style={styles.followUpText}>
-                  Follow-up: {formatShortDateTime(item.nextFollowUp)}
-                </Text>
+                <View
+                  style={[
+                    styles.followUpStrip,
+                    dueToday && styles.followUpStripDue,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.followUpText,
+                      dueToday && { color: BRAND.warningText },
+                    ]}
+                  >
+                    {dueToday ? 'Due Today: ' : 'Scheduled: '}
+                    {formatShortDateTime(item.nextFollowUp)}
+                  </Text>
+                </View>
               ) : null}
 
               {latest ? (
@@ -299,7 +324,7 @@ export function LeadsScreen({
                   style={styles.callBtn}
                   onPress={() => handleCallAndTrack(item)}
                 >
-                  <Text style={styles.callBtnText}>Call & Auto-Track</Text>
+                  <Text style={styles.callBtnText}>Call &amp; Auto-Track</Text>
                 </TouchableOpacity>
               </View>
             </TouchableOpacity>
@@ -335,70 +360,88 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 12,
   },
-  statsRow: {
+  statsBar: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-    borderRadius: 14,
-    padding: 10,
+    backgroundColor: BRAND.card,
+    borderRadius: RADIUS.card,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: BRAND.border,
+    borderTopWidth: 3,
+    borderTopColor: BRAND.primary,
+    marginBottom: 10,
+  },
+  statCell: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
     alignItems: 'center',
+  },
+  statCellBorder: {
+    borderRightWidth: 1,
+    borderRightColor: BRAND.divider,
   },
   statVal: {
     fontSize: 18,
-    fontWeight: '800',
-    color: '#d97706',
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   statLabel: {
-    fontSize: 11,
-    color: '#64748b',
+    fontSize: 10,
+    fontWeight: '600',
+    color: BRAND.inkMuted,
+    letterSpacing: 0.4,
     marginTop: 2,
   },
   tabsRow: {
     flexDirection: 'row',
-    gap: 6,
+    backgroundColor: BRAND.card,
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: 8,
     marginBottom: 10,
   },
-  tabPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-    backgroundColor: '#e2e8f0',
+  tabItem: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
   },
-  tabPillActive: {
-    backgroundColor: '#4f46e5',
+  tabItemActive: {
+    borderBottomColor: BRAND.primary,
   },
   tabText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#475569',
+    fontWeight: '500',
+    color: BRAND.inkSubtle,
   },
   tabTextActive: {
-    color: '#ffffff',
+    color: BRAND.primary,
+    fontWeight: '700',
   },
   searchInput: {
-    backgroundColor: '#ffffff',
+    backgroundColor: BRAND.card,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
+    borderColor: BRAND.borderStrong,
+    borderRadius: RADIUS.control,
     paddingHorizontal: 12,
     paddingVertical: 9,
     fontSize: 13,
-    color: '#0f172a',
+    color: BRAND.inkPrimary,
     marginBottom: 10,
   },
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
+    backgroundColor: BRAND.card,
+    borderRadius: RADIUS.card,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    padding: 14,
+    borderColor: BRAND.border,
+    padding: 13,
     marginBottom: 10,
+  },
+  cardDueToday: {
+    borderLeftWidth: 3,
+    borderLeftColor: BRAND.primary,
   },
   cardTop: {
     flexDirection: 'row',
@@ -407,87 +450,117 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0f172a',
+    fontSize: 15,
+    fontWeight: '600',
+    color: BRAND.inkPrimary,
   },
   cardPhone: {
     fontSize: 12,
-    color: '#64748b',
+    color: BRAND.inkSubtle,
+    fontVariant: ['tabular-nums'],
     marginTop: 2,
   },
   statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 9,
+    borderRadius: RADIUS.control,
+    paddingHorizontal: 8,
     paddingVertical: 3,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   statusText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   cardMeta: {
     fontSize: 12,
-    color: '#334155',
+    color: BRAND.inkSecondary,
     marginTop: 8,
+  },
+  followUpStrip: {
+    marginTop: 7,
+    backgroundColor: BRAND.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: BRAND.divider,
+    borderRadius: RADIUS.control,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  followUpStripDue: {
+    backgroundColor: BRAND.warningBg,
+    borderColor: BRAND.warningBorder,
   },
   followUpText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#4338ca',
-    marginTop: 5,
+    color: BRAND.inkSubtle,
+    fontVariant: ['tabular-nums'],
   },
   lastNote: {
     fontSize: 11,
-    color: '#475569',
-    marginTop: 6,
-    backgroundColor: '#f8fafc',
+    color: BRAND.inkSubtle,
+    marginTop: 7,
+    backgroundColor: BRAND.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: BRAND.divider,
     padding: 8,
-    borderRadius: 8,
+    borderRadius: RADIUS.control,
   },
   cardActions: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: 12,
+    marginTop: 11,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
+    borderTopColor: BRAND.divider,
   },
   logManualBtn: {
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: '#f1f5f9',
+    paddingVertical: 9,
+    borderRadius: RADIUS.control,
+    backgroundColor: BRAND.card,
+    borderWidth: 1,
+    borderColor: BRAND.borderStrong,
   },
   logManualText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#334155',
+    color: BRAND.inkSecondary,
   },
   callBtn: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: '#059669',
+    paddingVertical: 9,
+    borderRadius: RADIUS.control,
+    backgroundColor: BRAND.secondary,
     alignItems: 'center',
   },
   callBtnText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#ffffff',
   },
   emptyBox: {
-    padding: 36,
+    backgroundColor: BRAND.card,
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    borderRadius: RADIUS.card,
+    padding: 32,
     alignItems: 'center',
   },
   emptyTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#334155',
+    fontSize: 14,
+    fontWeight: '600',
+    color: BRAND.inkPrimary,
   },
   emptySub: {
     fontSize: 12,
-    color: '#64748b',
+    color: BRAND.inkMuted,
     marginTop: 4,
   },
 });

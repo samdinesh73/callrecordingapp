@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Platform,
   SafeAreaView,
   StatusBar as RNStatusBar,
@@ -17,6 +18,7 @@ import {
   setStoredToken,
 } from './src/services/api';
 import type { Lead, LeadsKpis, User } from './src/types/crm';
+import { BRAND, RADIUS } from './src/theme/colors';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { LeadsScreen } from './src/screens/LeadsScreen';
 import { CallSyncScreen } from './src/screens/CallSyncScreen';
@@ -121,7 +123,7 @@ function MainApp() {
     return (
       <SafeAreaView style={styles.bootContainer}>
         <StatusBar style="dark" />
-        <ActivityIndicator size="large" color="#4f46e5" />
+        <ActivityIndicator size="large" color={BRAND.primary} />
         <Text style={styles.bootText}>Loading LMR Call Tracker...</Text>
       </SafeAreaView>
     );
@@ -130,7 +132,7 @@ function MainApp() {
   if (!user) {
     return (
       <>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <LoginScreen onSuccess={handleLoginSuccess} />
       </>
     );
@@ -140,10 +142,18 @@ function MainApp() {
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
       <View style={styles.header}>
+        <Image
+          source={require('./assets/lmr-logo.png')}
+          style={styles.headerLogo}
+          resizeMode="contain"
+        />
+        <View style={styles.headerDivider} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.brand}>LMR Property Developers</Text>
-          <Text style={styles.agentInfo}>
-            {user.name} • {user.role}
+          <Text style={styles.agentName} numberOfLines={1}>
+            {user.name}
+          </Text>
+          <Text style={styles.agentRole}>
+            {user.role === 'ADMIN' ? 'Admin Control' : 'Telecaller'}
           </Text>
         </View>
         <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
@@ -233,110 +243,123 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: 20,
-    backgroundColor: '#fef2f2',
+    backgroundColor: BRAND.canvas,
   },
   errorCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
+    backgroundColor: BRAND.card,
+    borderRadius: RADIUS.card,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#fecaca',
+    borderColor: BRAND.dangerBorder,
+    borderTopWidth: 3,
+    borderTopColor: BRAND.dangerText,
   },
   errorTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
-    color: '#b91c1c',
+    color: BRAND.dangerText,
     marginBottom: 8,
   },
   errorBody: {
     fontSize: 13,
-    color: '#334155',
+    color: BRAND.inkSecondary,
     marginBottom: 14,
   },
   retryBtn: {
-    backgroundColor: '#4f46e5',
-    borderRadius: 10,
+    backgroundColor: BRAND.primary,
+    borderRadius: RADIUS.control,
     paddingVertical: 10,
     alignItems: 'center',
   },
   retryText: {
     color: '#ffffff',
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 13,
   },
   bootContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: BRAND.canvas,
   },
   bootText: {
     marginTop: 10,
     fontSize: 13,
-    color: '#64748b',
+    color: BRAND.inkMuted,
   },
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: BRAND.canvas,
     paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight || 28 : 0,
   },
   header: {
-    backgroundColor: '#ffffff',
+    backgroundColor: BRAND.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    borderBottomColor: BRAND.border,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
   },
-  brand: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0f172a',
+  headerLogo: {
+    width: 68,
+    height: 30,
   },
-  agentInfo: {
-    fontSize: 11,
-    color: '#059669',
+  headerDivider: {
+    width: 1,
+    height: 22,
+    backgroundColor: BRAND.border,
+  },
+  agentName: {
+    fontSize: 13,
     fontWeight: '600',
+    color: BRAND.inkPrimary,
+  },
+  agentRole: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: BRAND.secondary,
     marginTop: 1,
   },
   logoutBtn: {
-    backgroundColor: '#fef2f2',
+    backgroundColor: BRAND.card,
     borderWidth: 1,
-    borderColor: '#fecaca',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
+    borderColor: BRAND.borderStrong,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.control,
   },
   logoutText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#dc2626',
+    fontSize: 11,
+    fontWeight: '600',
+    color: BRAND.inkSecondary,
   },
   bottomBar: {
     flexDirection: 'row',
-    backgroundColor: '#ffffff',
+    backgroundColor: BRAND.card,
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
-    padding: 8,
-    gap: 8,
+    borderTopColor: BRAND.border,
   },
   bottomTab: {
     flex: 1,
-    paddingVertical: 11,
-    borderRadius: 12,
+    paddingVertical: 13,
     alignItems: 'center',
-    backgroundColor: '#f1f5f9',
+    borderTopWidth: 2,
+    borderTopColor: 'transparent',
+    backgroundColor: BRAND.card,
   },
   bottomTabActive: {
-    backgroundColor: '#4f46e5',
+    borderTopColor: BRAND.primary,
+    backgroundColor: BRAND.surfaceSubtle,
   },
   bottomTabText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#475569',
+    fontSize: 12,
+    fontWeight: '600',
+    color: BRAND.inkMuted,
   },
   bottomTabTextActive: {
-    color: '#ffffff',
+    color: BRAND.primary,
+    fontWeight: '700',
   },
 });

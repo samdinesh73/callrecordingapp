@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -12,6 +13,7 @@ import {
 } from 'react-native';
 import { getApiBaseUrl, login, setApiBaseUrl } from '../services/api';
 import type { User } from '../types/crm';
+import { BRAND, RADIUS } from '../theme/colors';
 
 interface LoginScreenProps {
   onSuccess: (token: string, user: User) => void;
@@ -61,16 +63,16 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.card}>
-          <View style={styles.brandRow}>
-            <View style={styles.logoBox}>
-              <Text style={styles.logoText}>LMR</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title}>LMR Call Tracker</Text>
-              <Text style={styles.subtitle}>
-                LMR Property Developers • Mobile Sync
-              </Text>
-            </View>
+          <View style={styles.brandHeader}>
+            <Image
+              source={require('../../assets/lmr-logo.png')}
+              style={styles.logoImg}
+              resizeMode="contain"
+            />
+            <Text style={styles.title}>Mobile Call &amp; Recording Sync</Text>
+            <Text style={styles.subtitle}>
+              Sign in with your LMR Property Developers account
+            </Text>
           </View>
 
           {error ? (
@@ -87,7 +89,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
             value={email}
             onChangeText={setEmail}
             placeholder="priya@lmrdevelopers.com"
-            placeholderTextColor="#94a3b8"
+            placeholderTextColor={BRAND.inkPlaceholder}
           />
 
           <Text style={styles.label}>Password</Text>
@@ -97,7 +99,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
             value={password}
             onChangeText={setPassword}
             placeholder="Enter password"
-            placeholderTextColor="#94a3b8"
+            placeholderTextColor={BRAND.inkPlaceholder}
           />
 
           <TouchableOpacity
@@ -113,16 +115,16 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
             <View style={styles.serverBox}>
               <Text style={styles.serverHint}>
                 Android Emulator: http://10.0.2.2:5000/api{'\n'}
-                Real Phone (same Wi-Fi): http://YOUR_PC_IP:5000/api
+                Production / LAN: https://your-domain/api
               </Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { marginBottom: 0 }]}
                 autoCapitalize="none"
                 autoCorrect={false}
                 value={apiUrl}
                 onChangeText={setApiUrl}
-                placeholder="http://192.168.1.10:5000/api"
-                placeholderTextColor="#94a3b8"
+                placeholder="https://your-domain/api"
+                placeholderTextColor={BRAND.inkPlaceholder}
               />
             </View>
           )}
@@ -135,38 +137,41 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
             {loading ? (
               <ActivityIndicator color="#ffffff" />
             ) : (
-              <Text style={styles.buttonText}>Sign In & Connect</Text>
+              <Text style={styles.buttonText}>Sign In &amp; Connect</Text>
             )}
           </TouchableOpacity>
 
-          <View style={styles.quickRow}>
-            <TouchableOpacity
-              style={styles.quickChip}
-              onPress={() => {
-                setEmail('priya@lmrdevelopers.com');
-                setPassword('Lmr@1234');
-              }}
-            >
-              <Text style={styles.quickChipText}>Priya (Telecaller)</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.quickChip}
-              onPress={() => {
-                setEmail('karthik@lmrdevelopers.com');
-                setPassword('Lmr@1234');
-              }}
-            >
-              <Text style={styles.quickChipText}>Karthik (Telecaller)</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.quickChip}
-              onPress={() => {
-                setEmail('admin@lmrdevelopers.com');
-                setPassword('Lmr@1234');
-              }}
-            >
-              <Text style={styles.quickChipText}>Admin</Text>
-            </TouchableOpacity>
+          <View style={styles.quickSection}>
+            <Text style={styles.quickHeading}>DEMO ACCOUNTS</Text>
+            <View style={styles.quickRow}>
+              <TouchableOpacity
+                style={styles.quickChip}
+                onPress={() => {
+                  setEmail('priya@lmrdevelopers.com');
+                  setPassword('Lmr@1234');
+                }}
+              >
+                <Text style={styles.quickChipText}>Priya (Telecaller)</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.quickChip}
+                onPress={() => {
+                  setEmail('karthik@lmrdevelopers.com');
+                  setPassword('Lmr@1234');
+                }}
+              >
+                <Text style={styles.quickChipText}>Karthik (Telecaller)</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.quickChip}
+                onPress={() => {
+                  setEmail('admin@lmrdevelopers.com');
+                  setPassword('Lmr@1234');
+                }}
+              >
+                <Text style={styles.quickChipText}>Admin</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -177,76 +182,73 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: BRAND.canvas,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 20,
+    padding: 18,
   },
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 20,
+    backgroundColor: BRAND.card,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: BRAND.borderStrong,
+    borderTopWidth: 3,
+    borderTopColor: BRAND.primary,
     padding: 22,
   },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 20,
+  brandHeader: {
+    alignItems: 'flex-start',
+    paddingBottom: 16,
+    marginBottom: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: BRAND.divider,
   },
-  logoBox: {
-    width: 46,
-    height: 46,
-    borderRadius: 12,
-    backgroundColor: '#4f46e5',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoText: {
-    color: '#ffffff',
-    fontWeight: '800',
-    fontSize: 15,
+  logoImg: {
+    width: 128,
+    height: 56,
+    marginBottom: 10,
   },
   title: {
-    fontSize: 19,
+    fontSize: 16,
     fontWeight: '700',
-    color: '#0f172a',
+    color: BRAND.inkPrimary,
   },
   subtitle: {
     fontSize: 12,
-    color: '#64748b',
+    color: BRAND.inkMuted,
     marginTop: 2,
   },
   errorBox: {
-    backgroundColor: '#fef2f2',
-    borderColor: '#fecaca',
+    backgroundColor: BRAND.dangerBg,
+    borderColor: BRAND.dangerBorder,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: RADIUS.control,
     padding: 10,
     marginBottom: 14,
   },
   errorText: {
-    color: '#b91c1c',
+    color: BRAND.dangerText,
     fontSize: 12,
     fontWeight: '600',
   },
   label: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#334155',
-    marginBottom: 6,
+    color: BRAND.inkSecondary,
+    marginBottom: 5,
   },
   input: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: BRAND.card,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontSize: 14,
-    color: '#0f172a',
-    marginBottom: 14,
+    borderColor: BRAND.borderStrong,
+    borderRadius: RADIUS.control,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: BRAND.inkPrimary,
+    marginBottom: 13,
   },
   serverToggle: {
     marginBottom: 10,
@@ -254,26 +256,26 @@ const styles = StyleSheet.create({
   serverToggleText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#4f46e5',
+    color: BRAND.primary,
   },
   serverBox: {
-    backgroundColor: '#f8fafc',
-    borderRadius: 12,
+    backgroundColor: BRAND.surfaceSubtle,
+    borderRadius: RADIUS.control,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    marginBottom: 12,
+    borderColor: BRAND.border,
+    marginBottom: 13,
   },
   serverHint: {
     fontSize: 11,
-    color: '#64748b',
+    color: BRAND.inkMuted,
     marginBottom: 8,
     lineHeight: 16,
   },
   button: {
-    backgroundColor: '#4f46e5',
-    borderRadius: 12,
-    paddingVertical: 13,
+    backgroundColor: BRAND.primary,
+    borderRadius: RADIUS.control,
+    paddingVertical: 12,
     alignItems: 'center',
     marginTop: 4,
   },
@@ -282,27 +284,38 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: '#ffffff',
+    fontWeight: '600',
+    fontSize: 13,
+  },
+  quickSection: {
+    marginTop: 18,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: BRAND.divider,
+  },
+  quickHeading: {
+    fontSize: 10,
     fontWeight: '700',
-    fontSize: 14,
+    color: BRAND.inkMuted,
+    letterSpacing: 0.6,
+    marginBottom: 8,
   },
   quickRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 18,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
   },
   quickChip: {
-    backgroundColor: '#eef2ff',
+    backgroundColor: BRAND.canvas,
+    borderWidth: 1,
+    borderColor: BRAND.border,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: RADIUS.control,
   },
   quickChipText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#4338ca',
+    color: BRAND.inkSecondary,
   },
 });
