@@ -12,6 +12,11 @@
         "android.permission.READ_PHONE_STATE",
         "android.permission.CALL_PHONE"
       ]
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ebf6f2d6-f4e4-461c-a136-eb874e5e8fd4"
+      }
     }
   }
 }
