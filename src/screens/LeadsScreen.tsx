@@ -15,6 +15,7 @@ import {
   openPhoneDialer,
   requestCallPermissions,
 } from '../../modules/lmr-call-log';
+import { syncDeviceCalls } from '../services/api';
 import type { Lead, LeadsKpis } from '../types/crm';
 import {
   formatShortDateTime,
@@ -57,22 +58,47 @@ export function LeadsScreen({
         const { lead, startedAt } = pendingDialRef.current;
         pendingDialRef.current = null;
 
-        // Small delay so Android commits the finished call to CallLog.Calls
-        setTimeout(async () => {
-          let record: DeviceCallRecord | null = null;
+        const wait = (ms: number) =>
+          new Promise((resolve) => setTimeout(resolve, ms));
+
+        // Retry reading Android CallLog.Calls (some devices commit after 1-2s)
+        let record: DeviceCallRecord | null = null;
+        for (const delay of [1000, 1500]) {
+          await wait(delay);
           try {
             record = await getLatestCallForNumber(lead.phone, startedAt);
+            if (record) break;
           } catch {
             record = null;
           }
-          setDetectedCall(record);
-          setDispositionLead(lead);
-        }, 900);
+        }
+
+        // Immediately persist call metadata to MySQL so call log is never lost
+        if (record) {
+          try {
+            await syncDeviceCalls([
+              {
+                deviceCallId: record.deviceCallId,
+                phoneNumber: record.phoneNumber || lead.phone,
+                callType: record.callType,
+                duration: record.durationFormatted,
+                calledAt: record.calledAtIso,
+                leadId: lead.id,
+              },
+            ]);
+            onRefresh().catch(() => {});
+          } catch {
+            // DispositionModal below still allows manual/retry sync
+          }
+        }
+
+        setDetectedCall(record);
+        setDispositionLead(lead);
       }
     });
 
     return () => sub.remove();
-  }, []);
+  }, [onRefresh]);
 
   async function handleCallAndTrack(lead: Lead) {
     await requestCallPermissions();

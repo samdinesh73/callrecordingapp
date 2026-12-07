@@ -2,7 +2,7 @@
   "expo": {
     "name": "LMR Call Tracker",
     "slug": "lmr-call-tracker",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": false,
@@ -37,7 +37,7 @@
     ],
     "android": {
       "package": "com.lmrdevelopers.calltracker",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"

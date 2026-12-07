@@ -155,7 +155,7 @@ export function DispositionModal({
             {detectedCall && (
               <View style={styles.detectedBanner}>
                 <Text style={styles.detectedTitle}>
-                  Captured from Android Call Log
+                  Captured & Synced from Android Call Log
                 </Text>
                 <Text style={styles.detectedSub}>
                   Type: {detectedCall.callType} • Duration:{' '}
