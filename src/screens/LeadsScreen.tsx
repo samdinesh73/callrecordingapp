@@ -11,11 +11,16 @@ import {
 } from 'react-native';
 import {
   type DeviceCallRecord,
+  findMatchingRecording,
   getLatestCallForNumber,
   openPhoneDialer,
   requestCallPermissions,
 } from '../../modules/lmr-call-log';
-import { syncDeviceCalls } from '../services/api';
+import {
+  getRecordingStorageConfig,
+  syncDeviceCalls,
+  uploadCallRecording,
+} from '../services/api';
 import type { Lead, LeadsKpis } from '../types/crm';
 import {
   formatShortDateTime,
@@ -48,6 +53,7 @@ export function LeadsScreen({
   const [detectedCall, setDetectedCall] = useState<DeviceCallRecord | null>(
     null
   );
+  const [autoUploadedName, setAutoUploadedName] = useState<string | null>(null);
 
   // Track active outbound call so returning to app auto-reads Android Call Log
   const pendingDialRef = useRef<{ lead: Lead; startedAt: number } | null>(null);
@@ -73,10 +79,11 @@ export function LeadsScreen({
           }
         }
 
-        // Immediately persist call metadata to MySQL so call log is never lost
+        // Immediately persist call metadata + auto-upload matching audio recording
+        let uploadedRecordingName: string | null = null;
         if (record) {
           try {
-            await syncDeviceCalls([
+            const syncRes = await syncDeviceCalls([
               {
                 deviceCallId: record.deviceCallId,
                 phoneNumber: record.phoneNumber || lead.phone,
@@ -86,12 +93,30 @@ export function LeadsScreen({
                 leadId: lead.id,
               },
             ]);
+            const callLogId = syncRes.createdLogs?.[0]?.id;
+            const storageCfg = await getRecordingStorageConfig();
+
+            if (callLogId && storageCfg.autoUpload) {
+              // Give system dialer 1s to finish flushing .m4a file
+              await wait(1000);
+              const matchedRec = await findMatchingRecording(
+                lead.phone,
+                record.timestampMs,
+                storageCfg.location
+              );
+              if (matchedRec) {
+                await uploadCallRecording(callLogId, matchedRec);
+                uploadedRecordingName = matchedRec.name;
+              }
+            }
+
             onRefresh().catch(() => {});
           } catch {
             // DispositionModal below still allows manual/retry sync
           }
         }
 
+        setAutoUploadedName(uploadedRecordingName);
         setDetectedCall(record);
         setDispositionLead(lead);
       }
@@ -292,9 +317,11 @@ export function LeadsScreen({
         visible={Boolean(dispositionLead)}
         lead={dispositionLead}
         detectedCall={detectedCall}
+        autoUploadedRecordingName={autoUploadedName}
         onClose={() => {
           setDispositionLead(null);
           setDetectedCall(null);
+          setAutoUploadedName(null);
         }}
         onSaved={onRefresh}
       />

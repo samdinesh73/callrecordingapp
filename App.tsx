@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   SafeAreaView,
+  StatusBar as RNStatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -18,6 +20,7 @@ import type { Lead, LeadsKpis, User } from './src/types/crm';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { LeadsScreen } from './src/screens/LeadsScreen';
 import { CallSyncScreen } from './src/screens/CallSyncScreen';
+import { SettingsScreen } from './src/screens/SettingsScreen';
 
 interface ErrorBoundaryState {
   errorMessage: string | null;
@@ -65,7 +68,7 @@ function MainApp() {
 
   const [leads, setLeads] = useState<Lead[]>([]);
   const [kpis, setKpis] = useState<LeadsKpis>({ dueToday: 0 });
-  const [activeTab, setActiveTab] = useState<'LEADS' | 'CALL_SYNC'>('LEADS');
+  const [activeTab, setActiveTab] = useState<'LEADS' | 'CALL_SYNC' | 'SETTINGS'>('LEADS');
 
   const loadData = useCallback(async () => {
     setRefreshing(true);
@@ -156,8 +159,10 @@ function MainApp() {
             refreshing={refreshing}
             onRefresh={loadData}
           />
-        ) : (
+        ) : activeTab === 'CALL_SYNC' ? (
           <CallSyncScreen leads={leads} onRefreshLeads={loadData} />
+        ) : (
+          <SettingsScreen />
         )}
       </View>
 
@@ -175,7 +180,7 @@ function MainApp() {
               activeTab === 'LEADS' && styles.bottomTabTextActive,
             ]}
           >
-            My Leads ({leads.length})
+            Leads ({leads.length})
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -191,7 +196,23 @@ function MainApp() {
               activeTab === 'CALL_SYNC' && styles.bottomTabTextActive,
             ]}
           >
-            Phone Call Log Sync
+            Call Sync
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.bottomTab,
+            activeTab === 'SETTINGS' && styles.bottomTabActive,
+          ]}
+          onPress={() => setActiveTab('SETTINGS')}
+        >
+          <Text
+            style={[
+              styles.bottomTabText,
+              activeTab === 'SETTINGS' && styles.bottomTabTextActive,
+            ]}
+          >
+            Settings
           </Text>
         </TouchableOpacity>
       </View>
@@ -257,6 +278,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8fafc',
+    paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight || 28 : 0,
   },
   header: {
     backgroundColor: '#ffffff',

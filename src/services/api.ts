@@ -30,6 +30,46 @@ function getStorage(): StorageLike {
 
 const TOKEN_KEY = 'lmr_mobile_token_v1';
 const API_URL_KEY = 'lmr_mobile_api_url_v1';
+const REC_STORAGE_KEY = 'lmr_mobile_recording_storage_v1';
+
+export interface RecordingStorageConfig {
+  location: string;
+  label: string;
+  autoUpload: boolean;
+}
+
+const DEFAULT_RECORDING_CONFIG: RecordingStorageConfig = {
+  location: 'Recordings/Record/Call',
+  label: 'Phone storage > Recordings > Record > Call',
+  autoUpload: true,
+};
+
+export async function getRecordingStorageConfig(): Promise<RecordingStorageConfig> {
+  try {
+    const raw = await getStorage().getItem(REC_STORAGE_KEY);
+    if (!raw) return DEFAULT_RECORDING_CONFIG;
+    const parsed = JSON.parse(raw) as Partial<RecordingStorageConfig>;
+    return {
+      location: parsed.location || DEFAULT_RECORDING_CONFIG.location,
+      label: parsed.label || parsed.location || DEFAULT_RECORDING_CONFIG.label,
+      autoUpload:
+        typeof parsed.autoUpload === 'boolean' ? parsed.autoUpload : true,
+    };
+  } catch {
+    return DEFAULT_RECORDING_CONFIG;
+  }
+}
+
+export async function setRecordingStorageConfig(
+  config: RecordingStorageConfig
+): Promise<RecordingStorageConfig> {
+  try {
+    await getStorage().setItem(REC_STORAGE_KEY, JSON.stringify(config));
+  } catch {
+    // ignore storage write error
+  }
+  return config;
+}
 
 const DEFAULT_API_URL =
   process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:5000/api';
@@ -147,15 +187,28 @@ export async function logLeadCall(
     deviceCallId?: string;
     calledAt?: string;
   }
-): Promise<{ lead: Lead; alreadySynced?: boolean }> {
+): Promise<{
+  lead: Lead;
+  callLogId?: number | null;
+  alreadySynced?: boolean;
+  updatedExisting?: boolean;
+}> {
   return apiRequest(`/leads/${leadId}/calls`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
+export interface SyncedCallMeta {
+  id: number;
+  leadId: number;
+  deviceCallId: string;
+  recordingPath: string | null;
+}
+
 export async function fetchSyncedDeviceIds(): Promise<{
   deviceCallIds: string[];
+  syncedCalls: SyncedCallMeta[];
 }> {
   return apiRequest('/leads/synced-device-ids');
 }
@@ -176,9 +229,46 @@ export async function syncDeviceCalls(calls: SyncDeviceCallPayload[]): Promise<{
   syncedCount: number;
   skippedDuplicate: number;
   unmatchedCount: number;
+  createdLogs?: SyncedCallMeta[];
 }> {
   return apiRequest('/leads/sync-device-calls', {
     method: 'POST',
     body: JSON.stringify({ calls }),
   });
+}
+
+export async function uploadCallRecording(
+  callLogId: number,
+  file: { uri: string; name: string; mimeType?: string }
+): Promise<{ callLogId: number; recordingPath: string }> {
+  const [baseUrl, token] = await Promise.all([
+    getApiBaseUrl(),
+    getStoredToken(),
+  ]);
+
+  const formData = new FormData();
+  formData.append('recording', {
+    uri: file.uri,
+    name: file.name || 'call-recording.m4a',
+    type: file.mimeType || 'audio/mp4',
+  } as unknown as Blob);
+
+  const res = await fetch(`${baseUrl}/leads/calls/${callLogId}/recording`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: formData,
+  });
+
+  if (!res.ok) {
+    let msg = `Recording upload failed (${res.status})`;
+    try {
+      const data = await res.json();
+      if (data?.error) msg = data.error;
+    } catch {
+      // ignore
+    }
+    throw new Error(msg);
+  }
+
+  return res.json() as Promise<{ callLogId: number; recordingPath: string }>;
 }

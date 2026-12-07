@@ -2,7 +2,7 @@
   "expo": {
     "name": "LMR Call Tracker",
     "slug": "lmr-call-tracker",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": false,
@@ -37,7 +37,7 @@
     ],
     "android": {
       "package": "com.lmrdevelopers.calltracker",
-      "versionCode": 5,
+      "versionCode": 6,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -46,7 +46,9 @@
       "permissions": [
         "android.permission.READ_CALL_LOG",
         "android.permission.READ_PHONE_STATE",
-        "android.permission.CALL_PHONE"
+        "android.permission.CALL_PHONE",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE"
       ]
     },
     "extra": {

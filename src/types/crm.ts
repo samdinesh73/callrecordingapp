@@ -31,6 +31,8 @@ export interface CallLog {
   callType?: string;
   phoneNumber?: string | null;
   deviceCallId?: string | null;
+  recordingPath?: string | null;
+  recordingMime?: string | null;
   duration: string;
   note: string;
   calledAt: string;

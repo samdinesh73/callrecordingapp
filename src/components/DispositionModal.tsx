@@ -10,14 +10,20 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import type { DeviceCallRecord } from '../../modules/lmr-call-log';
-import { logLeadCall } from '../services/api';
+import {
+  type DeviceCallRecord,
+  pickAudioFile,
+  type RecordingFileCandidate,
+} from '../../modules/lmr-call-log';
+import { logLeadCall, uploadCallRecording } from '../services/api';
 import type { Lead, LeadStatus } from '../types/crm';
 
 interface DispositionModalProps {
   visible: boolean;
   lead: Lead | null;
   detectedCall: DeviceCallRecord | null;
+  initialRecording?: RecordingFileCandidate | null;
+  autoUploadedRecordingName?: string | null;
   onClose: () => void;
   onSaved: () => Promise<void>;
 }
@@ -56,6 +62,8 @@ export function DispositionModal({
   visible,
   lead,
   detectedCall,
+  initialRecording = null,
+  autoUploadedRecordingName = null,
   onClose,
   onSaved,
 }: DispositionModalProps) {
@@ -65,6 +73,8 @@ export function DispositionModal({
   >('TOMORROW_11AM');
   const [duration, setDuration] = useState('01:00');
   const [note, setNote] = useState('');
+  const [attachedAudio, setAttachedAudio] =
+    useState<RecordingFileCandidate | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -75,6 +85,7 @@ export function DispositionModal({
         ? 'NONE'
         : 'TOMORROW_11AM'
     );
+    setAttachedAudio(initialRecording || null);
     if (detectedCall) {
       setDuration(detectedCall.durationFormatted || '00:00');
       if (detectedCall.callType === 'MISSED') {
@@ -86,7 +97,7 @@ export function DispositionModal({
       setDuration('01:00');
       setNote('');
     }
-  }, [lead, detectedCall, visible]);
+  }, [lead, detectedCall, initialRecording, visible]);
 
   if (!lead) return null;
 
@@ -104,7 +115,7 @@ export function DispositionModal({
           ? null
           : buildFollowUpIso(followUpPreset);
 
-      await logLeadCall(lead.id, {
+      const res = await logLeadCall(lead.id, {
         status,
         nextFollowUp,
         note: note.trim(),
@@ -114,6 +125,10 @@ export function DispositionModal({
         deviceCallId: detectedCall?.deviceCallId,
         calledAt: detectedCall?.calledAtIso,
       });
+
+      if (attachedAudio && res.callLogId) {
+        await uploadCallRecording(res.callLogId, attachedAudio);
+      }
 
       await onSaved();
       onClose();
@@ -228,6 +243,46 @@ export function DispositionModal({
               placeholder="01:30"
               placeholderTextColor="#94a3b8"
             />
+
+            <Text style={styles.label}>Call Recording Audio</Text>
+            {autoUploadedRecordingName ? (
+              <View style={styles.recordingAttachedBox}>
+                <Text style={styles.recordingAttachedTitle}>
+                  Auto-Uploaded to Server: {autoUploadedRecordingName}
+                </Text>
+              </View>
+            ) : attachedAudio ? (
+              <View style={styles.recordingAttachedBox}>
+                <Text style={styles.recordingAttachedTitle}>
+                  Ready to Upload: {attachedAudio.name} (
+                  {Math.max(1, Math.round(attachedAudio.size / 1024))} KB)
+                </Text>
+                <TouchableOpacity onPress={() => setAttachedAudio(null)}>
+                  <Text style={styles.removeAudioText}>Remove</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={styles.attachAudioBtn}
+                onPress={async () => {
+                  try {
+                    const picked = await pickAudioFile();
+                    if (picked) setAttachedAudio(picked);
+                  } catch (err) {
+                    Alert.alert(
+                      'Audio Picker Error',
+                      err instanceof Error
+                        ? err.message
+                        : 'Could not pick audio file.'
+                    );
+                  }
+                }}
+              >
+                <Text style={styles.attachAudioText}>
+                  + Attach Recording File (.m4a / .mp3)
+                </Text>
+              </TouchableOpacity>
+            )}
 
             <Text style={styles.label}>Quick Notes</Text>
             <View style={styles.quickNotesWrap}>
@@ -407,6 +462,43 @@ const styles = StyleSheet.create({
   quickNoteText: {
     fontSize: 11,
     color: '#475569',
+  },
+  attachAudioBtn: {
+    backgroundColor: '#eef2ff',
+    borderWidth: 1,
+    borderColor: '#c7d2fe',
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  attachAudioText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#4338ca',
+  },
+  recordingAttachedBox: {
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  recordingAttachedTitle: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#065f46',
+  },
+  removeAudioText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#dc2626',
   },
   footer: {
     flexDirection: 'row',

@@ -10,12 +10,21 @@ import {
 } from 'react-native';
 import {
   type DeviceCallRecord,
+  findMatchingRecording,
   getRecentDeviceCalls,
   hasCallLogPermission,
   isNativeCallLogAvailable,
+  pickAudioFile,
+  requestAudioPermission,
   requestCallPermissions,
 } from '../../modules/lmr-call-log';
-import { fetchSyncedDeviceIds, syncDeviceCalls } from '../services/api';
+import {
+  fetchSyncedDeviceIds,
+  getRecordingStorageConfig,
+  type SyncedCallMeta,
+  syncDeviceCalls,
+  uploadCallRecording,
+} from '../services/api';
 import type { Lead } from '../types/crm';
 import { formatShortDateTime, normalizePhoneTail } from '../utils/phone';
 import { DispositionModal } from '../components/DispositionModal';
@@ -37,6 +46,10 @@ export function CallSyncScreen({ leads, onRefreshLeads }: CallSyncScreenProps) {
   const [syncingAll, setSyncingAll] = useState(false);
   const [deviceCalls, setDeviceCalls] = useState<DeviceCallRecord[]>([]);
   const [syncedIds, setSyncedIds] = useState<Set<string>>(new Set());
+  const [syncedMap, setSyncedMap] = useState<Map<string, SyncedCallMeta>>(
+    new Map()
+  );
+  const [uploadingCallId, setUploadingCallId] = useState<string | null>(null);
 
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [selectedCall, setSelectedCall] = useState<DeviceCallRecord | null>(
@@ -64,6 +77,11 @@ export function CallSyncScreen({ leads, onRefreshLeads }: CallSyncScreenProps) {
 
       const syncedRes = await fetchSyncedDeviceIds();
       setSyncedIds(new Set(syncedRes.deviceCallIds));
+      const map = new Map<string, SyncedCallMeta>();
+      for (const s of syncedRes.syncedCalls || []) {
+        if (s.deviceCallId) map.set(s.deviceCallId, s);
+      }
+      setSyncedMap(map);
 
       if (hasPerm && nativeAvailable) {
         const calls = await getRecentDeviceCalls(80);
@@ -127,9 +145,36 @@ export function CallSyncScreen({ leads, onRefreshLeads }: CallSyncScreenProps) {
       }));
 
       const res = await syncDeviceCalls(payload);
+
+      let recUploaded = 0;
+      const storageCfg = await getRecordingStorageConfig();
+      if (storageCfg.autoUpload && res.createdLogs && res.createdLogs.length > 0) {
+        await requestAudioPermission();
+        for (const created of res.createdLogs) {
+          if (!created.deviceCallId || created.recordingPath) continue;
+          const matchedItem = pendingMatchedCalls.find(
+            (m) => m.call.deviceCallId === created.deviceCallId
+          );
+          if (!matchedItem) continue;
+          try {
+            const rec = await findMatchingRecording(
+              matchedItem.call.phoneNumber,
+              matchedItem.call.timestampMs,
+              storageCfg.location
+            );
+            if (rec) {
+              await uploadCallRecording(created.id, rec);
+              recUploaded++;
+            }
+          } catch {
+            // continue syncing remaining recordings
+          }
+        }
+      }
+
       Alert.alert(
         'Sync Complete',
-        `Synced ${res.syncedCount} call(s) to LMR CRM.${
+        `Synced ${res.syncedCount} call(s) and uploaded ${recUploaded} recording(s) to LMR CRM.${
           res.skippedDuplicate > 0
             ? ` (${res.skippedDuplicate} already synced)`
             : ''
@@ -280,6 +325,71 @@ export function CallSyncScreen({ leads, onRefreshLeads }: CallSyncScreenProps) {
                   </Text>
                 </TouchableOpacity>
               )}
+
+              {lead &&
+                synced &&
+                (() => {
+                  const syncedMeta = syncedMap.get(call.deviceCallId);
+                  if (!syncedMeta) return null;
+                  if (syncedMeta.recordingPath) {
+                    return (
+                      <Text style={styles.recDoneText}>
+                        Audio Uploaded: {syncedMeta.recordingPath}
+                      </Text>
+                    );
+                  }
+                  const isUp = uploadingCallId === call.deviceCallId;
+                  return (
+                    <TouchableOpacity
+                      style={styles.uploadRecBtn}
+                      disabled={isUp}
+                      onPress={async () => {
+                        setUploadingCallId(call.deviceCallId);
+                        try {
+                          await requestAudioPermission();
+                          const cfg = await getRecordingStorageConfig();
+                          let file = await findMatchingRecording(
+                            call.phoneNumber,
+                            call.timestampMs,
+                            cfg.location
+                          );
+                          if (!file) {
+                            file = await pickAudioFile();
+                          }
+                          if (!file) {
+                            Alert.alert(
+                              'No Recording Selected',
+                              'No matching audio file was found in the configured folder and none was selected.'
+                            );
+                            return;
+                          }
+                          await uploadCallRecording(syncedMeta.id, file);
+                          Alert.alert(
+                            'Recording Uploaded',
+                            `Uploaded ${file.name} to LMR CRM.`
+                          );
+                          await onRefreshLeads();
+                          await scanPhoneCallLogs();
+                        } catch (err) {
+                          Alert.alert(
+                            'Upload Failed',
+                            err instanceof Error
+                              ? err.message
+                              : 'Unable to upload recording.'
+                          );
+                        } finally {
+                          setUploadingCallId(null);
+                        }
+                      }}
+                    >
+                      <Text style={styles.uploadRecText}>
+                        {isUp
+                          ? 'Uploading Audio...'
+                          : 'Attach / Upload Recording Audio'}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })()}
             </View>
           );
         }}
@@ -448,6 +558,26 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 12,
     fontWeight: '700',
+  },
+  uploadRecBtn: {
+    marginTop: 10,
+    backgroundColor: '#eef2ff',
+    borderWidth: 1,
+    borderColor: '#c7d2fe',
+    borderRadius: 10,
+    paddingVertical: 9,
+    alignItems: 'center',
+  },
+  uploadRecText: {
+    color: '#4338ca',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  recDoneText: {
+    marginTop: 8,
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#059669',
   },
   emptyBox: {
     padding: 36,
