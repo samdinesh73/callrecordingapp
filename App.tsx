@@ -1,0 +1,238 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import {
+  fetchLeads,
+  fetchMe,
+  getStoredToken,
+  setStoredToken,
+} from './src/services/api';
+import type { Lead, LeadsKpis, User } from './src/types/crm';
+import { LoginScreen } from './src/screens/LoginScreen';
+import { LeadsScreen } from './src/screens/LeadsScreen';
+import { CallSyncScreen } from './src/screens/CallSyncScreen';
+
+export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [booting, setBooting] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [kpis, setKpis] = useState<LeadsKpis>({ dueToday: 0 });
+  const [activeTab, setActiveTab] = useState<'LEADS' | 'CALL_SYNC'>('LEADS');
+
+  const loadData = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const res = await fetchLeads();
+      setLeads(res.leads);
+      setKpis(res.kpis);
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    async function init() {
+      const token = await getStoredToken();
+      if (!token) {
+        setBooting(false);
+        return;
+      }
+      try {
+        const me = await fetchMe();
+        setUser(me.user);
+        await loadData();
+      } catch {
+        await setStoredToken(null);
+        setUser(null);
+      } finally {
+        setBooting(false);
+      }
+    }
+    init();
+  }, [loadData]);
+
+  async function handleLoginSuccess(token: string, loggedUser: User) {
+    await setStoredToken(token);
+    setUser(loggedUser);
+    await loadData();
+  }
+
+  async function handleLogout() {
+    await setStoredToken(null);
+    setUser(null);
+    setLeads([]);
+  }
+
+  if (booting) {
+    return (
+      <SafeAreaView style={styles.bootContainer}>
+        <StatusBar style="dark" />
+        <ActivityIndicator size="large" color="#4f46e5" />
+        <Text style={styles.bootText}>Loading LMR Call Tracker...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (!user) {
+    return (
+      <>
+        <StatusBar style="light" />
+        <LoginScreen onSuccess={handleLoginSuccess} />
+      </>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar style="dark" />
+      {/* Top App Bar */}
+      <View style={styles.header}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.brand}>LMR Property Developers</Text>
+          <Text style={styles.agentInfo}>
+            {user.name} • {user.role}
+          </Text>
+        </View>
+        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+          <Text style={styles.logoutText}>Sign Out</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Main Content */}
+      <View style={{ flex: 1 }}>
+        {activeTab === 'LEADS' ? (
+          <LeadsScreen
+            leads={leads}
+            kpis={kpis}
+            refreshing={refreshing}
+            onRefresh={loadData}
+          />
+        ) : (
+          <CallSyncScreen leads={leads} onRefreshLeads={loadData} />
+        )}
+      </View>
+
+      {/* Bottom Tab Bar */}
+      <View style={styles.bottomBar}>
+        <TouchableOpacity
+          style={[
+            styles.bottomTab,
+            activeTab === 'LEADS' && styles.bottomTabActive,
+          ]}
+          onPress={() => setActiveTab('LEADS')}
+        >
+          <Text
+            style={[
+              styles.bottomTabText,
+              activeTab === 'LEADS' && styles.bottomTabTextActive,
+            ]}
+          >
+            My Leads ({leads.length})
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.bottomTab,
+            activeTab === 'CALL_SYNC' && styles.bottomTabActive,
+          ]}
+          onPress={() => setActiveTab('CALL_SYNC')}
+        >
+          <Text
+            style={[
+              styles.bottomTabText,
+              activeTab === 'CALL_SYNC' && styles.bottomTabTextActive,
+            ]}
+          >
+            Phone Call Log Sync
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  bootContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f8fafc',
+  },
+  bootText: {
+    marginTop: 10,
+    fontSize: 13,
+    color: '#64748b',
+  },
+  container: {
+    flex: 1,
+    backgroundColor: '#f8fafc',
+  },
+  header: {
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  brand: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  agentInfo: {
+    fontSize: 11,
+    color: '#059669',
+    fontWeight: '600',
+    marginTop: 1,
+  },
+  logoutBtn: {
+    backgroundColor: '#fef2f2',
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  logoutText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#dc2626',
+  },
+  bottomBar: {
+    flexDirection: 'row',
+    backgroundColor: '#ffffff',
+    borderTopWidth: 1,
+    borderTopColor: '#e2e8f0',
+    padding: 8,
+    gap: 8,
+  },
+  bottomTab: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 12,
+    alignItems: 'center',
+    backgroundColor: '#f1f5f9',
+  },
+  bottomTabActive: {
+    backgroundColor: '#4f46e5',
+  },
+  bottomTabText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  bottomTabTextActive: {
+    color: '#ffffff',
+  },
+});

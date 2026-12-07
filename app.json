@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "LMR Call Tracker",
+    "slug": "lmr-call-tracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.lmrdevelopers.calltracker",
+      "permissions": [
+        "android.permission.READ_CALL_LOG",
+        "android.permission.READ_PHONE_STATE",
+        "android.permission.CALL_PHONE"
+      ]
+    }
+  }
+}
