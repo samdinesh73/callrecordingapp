@@ -32,7 +32,8 @@
           "imageWidth": 220
         }
       ],
-      "./plugins/withAndroidCleartext"
+      "./plugins/withAndroidCleartext",
+      "expo-asset"
     ],
     "android": {
       "package": "com.lmrdevelopers.calltracker",
