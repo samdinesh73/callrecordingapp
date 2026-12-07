@@ -1,17 +1,20 @@
-apply plugin: 'com.android.library'
-apply plugin: 'expo-module-gradle-plugin'
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
 
 group = 'com.lmr.calllog'
 version = '1.0.0'
-
-expoModule {
-  canBePublished false
-}
 
 android {
   namespace "com.lmr.calllog"
   defaultConfig {
     versionCode 1
-    versionName "1.0.0"
+    versionName '1.0.0'
   }
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  implementation 'androidx.core:core:1.13.1'
 }

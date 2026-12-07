@@ -1,5 +1,32 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Lead, LeadsKpis, LeadStatus, User } from '../types/crm';
+
+interface StorageLike {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
+}
+
+const memoryStorage = new Map<string, string>();
+const fallbackStorage: StorageLike = {
+  getItem: async (k) => memoryStorage.get(k) ?? null,
+  setItem: async (k, v) => {
+    memoryStorage.set(k, v);
+  },
+  removeItem: async (k) => {
+    memoryStorage.delete(k);
+  },
+};
+
+function getStorage(): StorageLike {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('@react-native-async-storage/async-storage');
+    if (mod?.default) return mod.default as StorageLike;
+  } catch {
+    // Fall back to in-memory storage if native AsyncStorage is unavailable
+  }
+  return fallbackStorage;
+}
 
 const TOKEN_KEY = 'lmr_mobile_token_v1';
 const API_URL_KEY = 'lmr_mobile_api_url_v1';
@@ -9,7 +36,7 @@ const DEFAULT_API_URL =
 
 export async function getApiBaseUrl(): Promise<string> {
   try {
-    const saved = await AsyncStorage.getItem(API_URL_KEY);
+    const saved = await getStorage().getItem(API_URL_KEY);
     return saved || DEFAULT_API_URL;
   } catch {
     return DEFAULT_API_URL;
@@ -19,7 +46,7 @@ export async function getApiBaseUrl(): Promise<string> {
 export async function setApiBaseUrl(url: string): Promise<string> {
   const cleaned = url.trim().replace(/\/+$/, '');
   try {
-    await AsyncStorage.setItem(API_URL_KEY, cleaned);
+    await getStorage().setItem(API_URL_KEY, cleaned);
   } catch {
     // ignore storage write error
   }
@@ -28,7 +55,7 @@ export async function setApiBaseUrl(url: string): Promise<string> {
 
 export async function getStoredToken(): Promise<string | null> {
   try {
-    return await AsyncStorage.getItem(TOKEN_KEY);
+    return await getStorage().getItem(TOKEN_KEY);
   } catch {
     return null;
   }
@@ -37,9 +64,9 @@ export async function getStoredToken(): Promise<string | null> {
 export async function setStoredToken(token: string | null): Promise<void> {
   try {
     if (token) {
-      await AsyncStorage.setItem(TOKEN_KEY, token);
+      await getStorage().setItem(TOKEN_KEY, token);
     } else {
-      await AsyncStorage.removeItem(TOKEN_KEY);
+      await getStorage().removeItem(TOKEN_KEY);
     }
   } catch {
     // ignore storage write error

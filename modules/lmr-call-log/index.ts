@@ -1,4 +1,3 @@
-import { requireOptionalNativeModule } from 'expo-modules-core';
 import { Linking, PermissionsAndroid, Platform } from 'react-native';
 
 export interface DeviceCallRecord {
@@ -24,7 +23,13 @@ interface NativeLmrCallLog {
 
 let nativeModule: NativeLmrCallLog | null = null;
 try {
-  nativeModule = requireOptionalNativeModule<NativeLmrCallLog>('LmrCallLog');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const core = require('expo-modules-core') as {
+    requireOptionalNativeModule?: <T>(name: string) => T | null;
+  };
+  if (typeof core?.requireOptionalNativeModule === 'function') {
+    nativeModule = core.requireOptionalNativeModule<NativeLmrCallLog>('LmrCallLog');
+  }
 } catch {
   nativeModule = null;
 }
