@@ -1,4 +1,4 @@
-import { NativeModulesProxy } from 'expo-modules-core';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 import { Linking, PermissionsAndroid, Platform } from 'react-native';
 
 export interface DeviceCallRecord {
@@ -22,10 +22,12 @@ interface NativeLmrCallLog {
   openDialer(phoneNumber: string): Promise<boolean>;
 }
 
-const nativeModule: NativeLmrCallLog | undefined =
-  (NativeModulesProxy as Record<string, unknown>)?.LmrCallLog as
-    | NativeLmrCallLog
-    | undefined;
+let nativeModule: NativeLmrCallLog | null = null;
+try {
+  nativeModule = requireOptionalNativeModule<NativeLmrCallLog>('LmrCallLog');
+} catch {
+  nativeModule = null;
+}
 
 export function isNativeCallLogAvailable(): boolean {
   return Platform.OS === 'android' && Boolean(nativeModule);
@@ -33,25 +35,33 @@ export function isNativeCallLogAvailable(): boolean {
 
 export async function requestCallPermissions(): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
-  const results = await PermissionsAndroid.requestMultiple([
-    PermissionsAndroid.PERMISSIONS.READ_CALL_LOG,
-    PermissionsAndroid.PERMISSIONS.READ_PHONE_STATE,
-    PermissionsAndroid.PERMISSIONS.CALL_PHONE,
-  ]);
-  return (
-    results[PermissionsAndroid.PERMISSIONS.READ_CALL_LOG] ===
-    PermissionsAndroid.RESULTS.GRANTED
-  );
+  try {
+    const results = await PermissionsAndroid.requestMultiple([
+      PermissionsAndroid.PERMISSIONS.READ_CALL_LOG,
+      PermissionsAndroid.PERMISSIONS.READ_PHONE_STATE,
+      PermissionsAndroid.PERMISSIONS.CALL_PHONE,
+    ]);
+    return (
+      results[PermissionsAndroid.PERMISSIONS.READ_CALL_LOG] ===
+      PermissionsAndroid.RESULTS.GRANTED
+    );
+  } catch {
+    return false;
+  }
 }
 
 export async function hasCallLogPermission(): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
-  if (nativeModule) {
-    return nativeModule.hasCallLogPermission();
+  try {
+    if (nativeModule) {
+      return nativeModule.hasCallLogPermission();
+    }
+    return await PermissionsAndroid.check(
+      PermissionsAndroid.PERMISSIONS.READ_CALL_LOG
+    );
+  } catch {
+    return false;
   }
-  return PermissionsAndroid.check(
-    PermissionsAndroid.PERMISSIONS.READ_CALL_LOG
-  );
 }
 
 export async function getRecentDeviceCalls(

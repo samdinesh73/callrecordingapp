@@ -26,7 +26,9 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    getApiBaseUrl().then(setApiUrl);
+    getApiBaseUrl()
+      .then(setApiUrl)
+      .catch(() => {});
   }, []);
 
   async function handleLogin() {

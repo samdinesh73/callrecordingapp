@@ -19,7 +19,46 @@ import { LoginScreen } from './src/screens/LoginScreen';
 import { LeadsScreen } from './src/screens/LeadsScreen';
 import { CallSyncScreen } from './src/screens/CallSyncScreen';
 
-export default function App() {
+interface ErrorBoundaryState {
+  errorMessage: string | null;
+}
+
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  ErrorBoundaryState
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { errorMessage: null };
+  }
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { errorMessage: error?.message || 'Unexpected application error' };
+  }
+
+  render() {
+    if (this.state.errorMessage) {
+      return (
+        <SafeAreaView style={styles.errorContainer}>
+          <StatusBar style="dark" />
+          <View style={styles.errorCard}>
+            <Text style={styles.errorTitle}>LMR Call Tracker Error</Text>
+            <Text style={styles.errorBody}>{this.state.errorMessage}</Text>
+            <TouchableOpacity
+              style={styles.retryBtn}
+              onPress={() => this.setState({ errorMessage: null })}
+            >
+              <Text style={styles.retryText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function MainApp() {
   const [user, setUser] = useState<User | null>(null);
   const [booting, setBooting] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -41,17 +80,16 @@ export default function App() {
 
   useEffect(() => {
     async function init() {
-      const token = await getStoredToken();
-      if (!token) {
-        setBooting(false);
-        return;
-      }
       try {
+        const token = await getStoredToken();
+        if (!token) {
+          return;
+        }
         const me = await fetchMe();
         setUser(me.user);
         await loadData();
       } catch {
-        await setStoredToken(null);
+        await setStoredToken(null).catch(() => {});
         setUser(null);
       } finally {
         setBooting(false);
@@ -63,7 +101,11 @@ export default function App() {
   async function handleLoginSuccess(token: string, loggedUser: User) {
     await setStoredToken(token);
     setUser(loggedUser);
-    await loadData();
+    try {
+      await loadData();
+    } catch {
+      // Allow workspace to render even if initial refresh fails
+    }
   }
 
   async function handleLogout() {
@@ -94,7 +136,6 @@ export default function App() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
-      {/* Top App Bar */}
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text style={styles.brand}>LMR Property Developers</Text>
@@ -107,7 +148,6 @@ export default function App() {
         </TouchableOpacity>
       </View>
 
-      {/* Main Content */}
       <View style={{ flex: 1 }}>
         {activeTab === 'LEADS' ? (
           <LeadsScreen
@@ -121,7 +161,6 @@ export default function App() {
         )}
       </View>
 
-      {/* Bottom Tab Bar */}
       <View style={styles.bottomBar}>
         <TouchableOpacity
           style={[
@@ -160,7 +199,50 @@ export default function App() {
   );
 }
 
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <MainApp />
+    </AppErrorBoundary>
+  );
+}
+
 const styles = StyleSheet.create({
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 20,
+    backgroundColor: '#fef2f2',
+  },
+  errorCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: '#fecaca',
+  },
+  errorTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#b91c1c',
+    marginBottom: 8,
+  },
+  errorBody: {
+    fontSize: 13,
+    color: '#334155',
+    marginBottom: 14,
+  },
+  retryBtn: {
+    backgroundColor: '#4f46e5',
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  retryText: {
+    color: '#ffffff',
+    fontWeight: '700',
+    fontSize: 13,
+  },
   bootContainer: {
     flex: 1,
     alignItems: 'center',

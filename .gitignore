@@ -39,6 +39,10 @@ pnpm-debug.log*
 .turbo/
 .eslintcache
 coverage/
+.expo/
+.expo-test-export/
+/android/
+/ios/
 
 # OS & Editor files
 .DS_Store

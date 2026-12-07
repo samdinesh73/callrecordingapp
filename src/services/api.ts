@@ -8,25 +8,41 @@ const DEFAULT_API_URL =
   process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:5000/api';
 
 export async function getApiBaseUrl(): Promise<string> {
-  const saved = await AsyncStorage.getItem(API_URL_KEY);
-  return saved || DEFAULT_API_URL;
+  try {
+    const saved = await AsyncStorage.getItem(API_URL_KEY);
+    return saved || DEFAULT_API_URL;
+  } catch {
+    return DEFAULT_API_URL;
+  }
 }
 
 export async function setApiBaseUrl(url: string): Promise<string> {
   const cleaned = url.trim().replace(/\/+$/, '');
-  await AsyncStorage.setItem(API_URL_KEY, cleaned);
+  try {
+    await AsyncStorage.setItem(API_URL_KEY, cleaned);
+  } catch {
+    // ignore storage write error
+  }
   return cleaned;
 }
 
 export async function getStoredToken(): Promise<string | null> {
-  return AsyncStorage.getItem(TOKEN_KEY);
+  try {
+    return await AsyncStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
 }
 
 export async function setStoredToken(token: string | null): Promise<void> {
-  if (token) {
-    await AsyncStorage.setItem(TOKEN_KEY, token);
-  } else {
-    await AsyncStorage.removeItem(TOKEN_KEY);
+  try {
+    if (token) {
+      await AsyncStorage.setItem(TOKEN_KEY, token);
+    } else {
+      await AsyncStorage.removeItem(TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage write error
   }
 }
 

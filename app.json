@@ -5,8 +5,12 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "plugins": [
+      "./plugins/withAndroidCleartext"
+    ],
     "android": {
       "package": "com.lmrdevelopers.calltracker",
+      "edgeToEdgeEnabled": false,
       "permissions": [
         "android.permission.READ_CALL_LOG",
         "android.permission.READ_PHONE_STATE",
